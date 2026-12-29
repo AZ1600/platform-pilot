@@ -5,6 +5,8 @@ from typing import Any
 from kubernetes import client, config
 from kubernetes.config.config_exception import ConfigException
 
+from pod_status import get_pod_status, is_healthy
+
 
 @lru_cache(maxsize=1)
 def _load_kubernetes_config() -> None:
@@ -46,52 +48,16 @@ v1 = _LazyKubernetesClient(client.CoreV1Api)
 apps_v1 = _LazyKubernetesClient(client.AppsV1Api)
 
 
-def list_pods():
-    pods = v1.list_namespaced_pod(namespace="default")
-    results = []
-
-    for pod in pods.items:
-        status = pod.status.phase
-
-        if pod.status.container_statuses:
-            container = pod.status.container_statuses[0]
-
-            if container.state.waiting:
-                status = container.state.waiting.reason
-            elif container.state.terminated:
-                status = container.state.terminated.reason
-
-        results.append(
-            {
-                "name": pod.metadata.name,
-                "namespace": pod.metadata.namespace,
-                "status": status,
-            }
-        )
-
-    return results
-
-
 def list_all_pods():
     pods = v1.list_pod_for_all_namespaces()
     results = []
 
     for pod in pods.items:
-        status = pod.status.phase
-
-        if pod.status.container_statuses:
-            container = pod.status.container_statuses[0]
-
-            if container.state.waiting:
-                status = container.state.waiting.reason
-            elif container.state.terminated:
-                status = container.state.terminated.reason
-
         results.append(
             {
                 "name": pod.metadata.name,
                 "namespace": pod.metadata.namespace,
-                "status": status,
+                "status": get_pod_status(pod),
             }
         )
 
@@ -242,29 +208,6 @@ def get_pod_logs(
             "logs": "",
             "error": str(error),
         }
-
-
-def list_deployments():
-    deployments = apps_v1.list_namespaced_deployment(
-        namespace="default",
-    )
-
-    results = []
-
-    for deployment in deployments.items:
-        results.append(
-            {
-                "name": deployment.metadata.name,
-                "namespace": deployment.metadata.namespace,
-                "replicas": deployment.spec.replicas or 0,
-                "ready": deployment.status.ready_replicas or 0,
-                "available": (
-                    deployment.status.available_replicas or 0
-                ),
-            }
-        )
-
-    return results
 
 
 def list_all_deployments():
@@ -562,7 +505,7 @@ def get_namespace_details(
     unhealthy_pods = sum(
         1
         for pod in pods.items
-        if pod.status.phase != "Running"
+        if not is_healthy(get_pod_status(pod))
     )
 
     return {

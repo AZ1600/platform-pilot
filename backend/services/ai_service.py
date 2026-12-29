@@ -5,6 +5,7 @@ from kubernetes_client import (
     list_nodes,
 )
 
+from pod_status import is_healthy
 from services.prometheus_service import (
     get_node_cpu_usage,
     get_node_memory_usage,
@@ -147,7 +148,7 @@ def generate_cluster_summary() -> dict[str, Any]:
     unhealthy_pods = [
         pod
         for pod in pods
-        if pod["status"] not in {"Running", "Succeeded"}
+        if not is_healthy(pod["status"])
     ]
 
     if unhealthy_pods:

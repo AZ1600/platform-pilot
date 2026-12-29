@@ -15,12 +15,11 @@ from kubernetes_client import (
     get_pod_logs,
     list_all_deployments,
     list_all_pods,
-    list_deployments,
     list_namespaces,
     list_nodes,
-    list_pods,
     list_recent_events,
 )
+from pod_status import is_healthy
 from routers.ai import router as ai_router
 from routers.cloudops import router as cloudops_router
 from routers.metrics import router as metrics_router
@@ -238,11 +237,11 @@ def logs(
     dependencies=VIEWER_ACCESS,
 )
 def risks():
-    pods = list_pods()
+    pods = list_all_pods()
     results = []
 
     for pod in pods:
-        if pod["status"] != "Running":
+        if not is_healthy(pod["status"]):
             analysis = analyze_pod(
                 pod
             )
@@ -266,11 +265,11 @@ def risks():
     dependencies=VIEWER_ACCESS,
 )
 def analysis():
-    pods = list_pods()
+    pods = list_all_pods()
     results = []
 
     for pod in pods:
-        if pod["status"] != "Running":
+        if not is_healthy(pod["status"]):
             pod_name = pod["name"]
             namespace = pod.get(
                 "namespace"
@@ -383,8 +382,16 @@ def cluster_summary():
         if pod["status"] == "Running"
     )
 
+    completed_pods = sum(
+        1
+        for pod in pods
+        if pod["status"] == "Succeeded"
+    )
+
     failed_pods = (
-        len(pods) - running_pods
+        len(pods)
+        - running_pods
+        - completed_pods
     )
 
     healthy_deployments = sum(
@@ -422,7 +429,7 @@ def cluster_summary():
     incidents = []
 
     for pod in pods:
-        if pod["status"] != "Running":
+        if not is_healthy(pod["status"]):
             incidents.append(
                 {
                     "type": "Pod",
@@ -545,6 +552,8 @@ def cluster_summary():
                 len(pods),
             "running":
                 running_pods,
+            "completed":
+                completed_pods,
             "failed":
                 failed_pods,
         },
@@ -584,13 +593,13 @@ def cluster_summary():
     dependencies=VIEWER_ACCESS,
 )
 def dashboard():
-    pods = list_pods()
-    deployments = list_deployments()
+    pods = list_all_pods()
+    deployments = list_all_deployments()
 
     incidents = []
 
     for pod in pods:
-        if pod["status"] != "Running":
+        if not is_healthy(pod["status"]):
             pod_name = pod["name"]
             namespace = pod.get(
                 "namespace"
