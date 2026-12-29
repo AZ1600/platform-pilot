@@ -6,7 +6,14 @@ let color;
       color = "#22c55e";
       break;
 
+    case "Succeeded":
+      color = "#3979ff";
+      break;
+
     case "CrashLoopBackOff":
+    case "OOMKilled":
+    case "Error":
+    case "Evicted":
       color = "#ef4444";
       break;
 

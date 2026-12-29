@@ -1,3 +1,6 @@
+from pod_status import is_healthy
+
+
 def analyze_pod(pod):
 
     status = pod["status"]
@@ -32,6 +35,14 @@ def analyze_pod(pod):
             "root_cause": "Container exceeded its memory limit.",
             "recommendation": "Increase memory limits or optimize application memory usage.",
             "owner": "Application Team",
+        }
+
+    if not is_healthy(status):
+        return {
+            "severity": "Medium",
+            "root_cause": f"Pod is not healthy. Kubernetes reports: {status}.",
+            "recommendation": "Inspect the pod's events and logs to find the cause.",
+            "owner": "Platform Engineering",
         }
 
     return {

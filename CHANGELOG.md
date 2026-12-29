@@ -4,6 +4,20 @@ All notable changes to this project will be documented here.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- Completed jobs no longer lower the health score or raise incidents
+- Risks, analysis and dashboard data now cover every namespace
+- Pods restarting after a memory kill are reported as OOMKilled
+- Failures in init containers and sidecars are detected
+- Unrecognised pod failures are no longer reported as "No issues detected"
+- Memory kills, errors and evictions now show a red status badge
+- Namespace health now counts crash-looping pods as unhealthy
+
+---
+
 ## [2.0.0] - 2026
 
 ### Added
