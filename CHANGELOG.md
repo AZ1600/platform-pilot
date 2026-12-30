@@ -6,8 +6,27 @@ All notable changes to this project will be documented here.
 
 ## [Unreleased]
 
+### Added
+
+- Read-only Kubernetes service account and role, with a test that keeps them equal to the backend's calls
+- Kustomize deployment into a dedicated `platformpilot` namespace
+- Frontend component tests and a dependency audit in CI
+
+### Changed
+
+- Deployment details now use `/deployments/{namespace}/{name}` in the API and the frontend
+- Global search results open the selected resource instead of its list page
+
+### Removed
+
+- The namespace secret count, because permission to list secrets also exposes their contents
+
 ### Fixed
 
+- Deployments outside `default` open correctly, including those that share a name
+- The Command Palette opens again with Ctrl+K / ⌘K
+- Kubernetes failures return a clear 404 or 502 instead of a generic 500
+- The API container receives its access tokens, and local `.env` files stay out of the image
 - Completed jobs no longer lower the health score or raise incidents
 - Risks, analysis and dashboard data now cover every namespace
 - Pods restarting after a memory kill are reported as OOMKilled

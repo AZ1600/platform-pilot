@@ -2,6 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: platformpilot-api
+  namespace: platformpilot
 spec:
   replicas: 1
   selector:
@@ -12,6 +13,7 @@ spec:
       labels:
         app: platformpilot-api
     spec:
+      serviceAccountName: platformpilot-api
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -22,6 +24,7 @@ spec:
         - name: platformpilot-api
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop:
                 - ALL
@@ -31,6 +34,15 @@ spec:
             - name: http
               containerPort: 8000
               protocol: TCP
+          # Holds the PLATFORM_*_TOKEN values. See "Run Inside a Cluster" in the README.
+          envFrom:
+            - secretRef:
+                name: platformpilot-tokens
+          env:
+            - name: PLATFORM_ENVIRONMENT
+              value: local
+            - name: KUBERNETES_CLUSTER_NAME
+              value: docker-desktop
           readinessProbe:
             httpGet:
               path: /health

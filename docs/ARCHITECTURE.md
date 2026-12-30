@@ -205,6 +205,8 @@ Supported information includes:
 
 Actual API capabilities depend on the configured Kubernetes context, cluster availability and the permissions of the backend's Kubernetes identity.
 
+Inside a cluster, the backend runs as the `platformpilot-api` service account. Its ClusterRole in `infrastructure/rbac.yaml` allows only the read calls the backend makes. It cannot read Secrets or change any resource.
+
 The application does not automatically provision a Kubernetes cluster.
 
 ---

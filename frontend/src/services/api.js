@@ -185,9 +185,14 @@ export async function getDeployments() {
 }
 
 
-export async function getDeployment(name) {
+export async function getDeployment(
+  namespace,
+  name
+) {
   return apiRequest(
-    `/deployments/${encodeURIComponent(name)}`,
+    `/deployments/${encodeURIComponent(
+      namespace
+    )}/${encodeURIComponent(name)}`,
     "Unable to load deployment."
   );
 }

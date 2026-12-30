@@ -2,82 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { getGlobalSearchData } from "../services/api";
-
-function normalizeItems(data = {}) {
-  const pods = Array.isArray(data.pods) ? data.pods : [];
-  const deployments = Array.isArray(data.deployments)
-    ? data.deployments
-    : [];
-  const nodes = Array.isArray(data.nodes) ? data.nodes : [];
-  const namespaces = Array.isArray(data.namespaces)
-    ? data.namespaces
-    : [];
-
-  return [
-    ...pods.map((item) => ({
-      type: "Pod",
-      icon: "🟢",
-      name:
-        item.name ||
-        item.pod_name ||
-        item.metadata?.name,
-      namespace:
-        item.namespace ||
-        item.metadata?.namespace,
-      status:
-        item.status ||
-        item.phase ||
-        item.state ||
-        "Unknown",
-      path: "/pods",
-    })),
-
-    ...deployments.map((item) => ({
-      type: "Deployment",
-      icon: "📦",
-      name:
-        item.name ||
-        item.deployment_name ||
-        item.metadata?.name,
-      namespace:
-        item.namespace ||
-        item.metadata?.namespace,
-      status:
-        item.status ||
-        (item.ready === item.replicas
-          ? "Available"
-          : "Degraded"),
-      path: "/deployments",
-    })),
-
-    ...nodes.map((item) => ({
-      type: "Node",
-      icon: "🖥️",
-      name:
-        item.name ||
-        item.node ||
-        item.node_name ||
-        item.metadata?.name,
-      namespace: null,
-      status:
-        item.status ||
-        (item.ready ? "Ready" : "Not Ready"),
-      path: "/nodes",
-    })),
-
-    ...namespaces.map((item) => ({
-      type: "Namespace",
-      icon: "📁",
-      name:
-        item.name ||
-        item.namespace ||
-        item.metadata?.name,
-      namespace: null,
-      status: item.status || "Active",
-      path: "/namespaces",
-    })),
-  ].filter((item) => Boolean(item.name));
-}
+import { toSearchItems } from "../services/resources";
 
 function GlobalSearch() {
   const searchRef = useRef(null);
@@ -94,7 +19,7 @@ function GlobalSearch() {
 
         const data = await getGlobalSearchData();
 
-        setItems(normalizeItems(data));
+        setItems(toSearchItems(data));
       } catch (error) {
         console.error("Global search loading error:", error);
       } finally {
@@ -202,10 +127,10 @@ function GlobalSearch() {
               No resources found.
             </p>
           ) : (
-            results.map((item, index) => (
+            results.map((item) => (
   <Link
     className="global-search-result"
-    key={`${item.type}-${item.name}-${index}`}
+    key={item.path}
     to={item.path}
     onClick={clearSearch}
   >

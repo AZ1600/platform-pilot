@@ -1,5 +1,7 @@
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from kubernetes.client.exceptions import ApiException
 
 from ai import analyze_pod
 from core.security import (
@@ -47,6 +49,26 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(ApiException)
+def kubernetes_error(_request, error: ApiException):
+    # Keep the reason short: the full Kubernetes response can include cluster details.
+    if error.status == 404:
+        return JSONResponse(
+            status_code=404,
+            content={"detail": "Kubernetes resource not found."},
+        )
+
+    if error.status == 403:
+        detail = (
+            "PlatformPilot's Kubernetes identity is not allowed to "
+            "read this resource."
+        )
+    else:
+        detail = "The Kubernetes API request failed."
+
+    return JSONResponse(status_code=502, content={"detail": detail})
 
 
 # Public endpoints:
@@ -145,14 +167,16 @@ def get_deployments():
 
 
 @app.get(
-    "/deployments/{deployment_name}",
+    "/deployments/{namespace}/{deployment_name}",
     dependencies=VIEWER_ACCESS,
 )
 def deployment_details(
+    namespace: str,
     deployment_name: str,
 ):
     return get_deployment_details(
-        deployment_name
+        deployment_name,
+        namespace,
     )
 
 

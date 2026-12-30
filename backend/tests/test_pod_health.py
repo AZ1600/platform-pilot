@@ -97,7 +97,6 @@ class FakeCore:
 
     list_namespaced_service = _empty
     list_namespaced_config_map = _empty
-    list_namespaced_secret = _empty
 
 
 class FakeApps:

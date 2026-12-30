@@ -47,13 +47,14 @@ For recruiters and engineers reviewing the implementation, the following links p
 
 | Check | Verified result |
 | --- | --- |
-| Backend regression tests | **44 passed** locally on 30 October 2026 |
+| Backend tests | **92 passed** on 30 December 2026 |
+| Frontend tests | **4 passed** on 30 December 2026 |
+| Kubernetes permissions | Checked against a Kubernetes 1.34 API server: supported reads allowed, Secrets and writes refused |
 | Backend test warnings | 1 third-party Starlette TestClient deprecation warning |
 | Frontend ESLint | Passed |
 | Frontend production build | Passed |
 | Dependency security audit | **0 reported vulnerabilities** after lockfile updates |
 | Clean dependency installation | `npm ci` passed with the updated lockfile |
-| Frontend dependency changes | 13 packages updated during audit remediation |
 
 The vulnerability count is an npm audit snapshot, not a guarantee that the application is free of security defects. CI verifies automated checks; it does not validate a live Kubernetes deployment or enterprise production readiness.
 
@@ -391,10 +392,10 @@ From the repository root, with the Python 3.11 virtual environment active:
 python -m pytest -q
 ```
 
-Verified locally on 30 October 2026:
+Verified on 30 December 2026:
 
 ```text
-44 passed, 1 warning
+92 passed, 1 warning
 ```
 
 The single recorded warning originates from a deprecated Starlette/FastAPI test-client import path. It did not cause a test failure.
@@ -409,7 +410,8 @@ The suite includes tests for:
 - `/auth/me`
 - CloudOps routing and export
 - Operational finding generation
-- Kubernetes pod route behaviour
+- Kubernetes pod and deployment route behaviour
+- Kubernetes permissions matching the backend's calls
 - Downstream service failures
 
 [Backend tests](backend/tests/)
@@ -420,16 +422,15 @@ The suite includes tests for:
 cd frontend
 npm ci
 npm run lint
+npm test
 npm run build
 ```
 
-These commands validate dependency installation, ESLint configuration and production asset generation.
+The tests cover deployment links across namespaces, API error messages and the Command Palette shortcut.
 
 ### Dependency Security
 
-The frontend dependency lockfile was refreshed on 30 October 2026 after npm reported one critical and four high-severity advisories.
-
-The changes were limited to the dependency lockfile. The subsequent clean installation, audit, lint and production build passed.
+The frontend lockfile was refreshed on 30 December 2026 after npm reported two critical, three high and five moderate vulnerabilities. CI now fails on new high or critical advisories.
 
 To reproduce the audit using the current lockfile:
 
@@ -456,7 +457,9 @@ The workflow includes:
 **Frontend**
 - Node.js 22 setup
 - Locked dependency installation
+- Dependency audit
 - ESLint validation
+- Component tests
 - Vite production build
 
 The workflow uses read-only repository permissions. Passing CI verifies these checks; it does not establish live Kubernetes functionality or deployment readiness.
@@ -543,6 +546,30 @@ curl http://127.0.0.1:8000/health
 ```
 
 The health check verifies application responsiveness, not Kubernetes or Prometheus availability.
+
+### Run Inside a Cluster
+
+These steps use Docker Desktop's Kubernetes, which can use the locally built image. Create the tokens as a Secret so they never appear in a manifest:
+
+```bash
+docker build -t platformpilot-api:latest backend
+kubectl apply -f infrastructure/namespace.yaml
+kubectl create secret generic platformpilot-tokens -n platformpilot \
+  --from-literal=PLATFORM_VIEWER_TOKEN="$(openssl rand -hex 32)" \
+  --from-literal=PLATFORM_OPERATOR_TOKEN="$(openssl rand -hex 32)" \
+  --from-literal=PLATFORM_ADMIN_TOKEN="$(openssl rand -hex 32)"
+kubectl apply -k infrastructure
+kubectl port-forward -n platformpilot service/platformpilot-api 8000:8000
+```
+
+Confirm the permissions:
+
+```bash
+kubectl auth can-i list pods -A --as=system:serviceaccount:platformpilot:platformpilot-api     # yes
+kubectl auth can-i list secrets -A --as=system:serviceaccount:platformpilot:platformpilot-api  # no
+```
+
+Metrics pages also need `PROMETHEUS_URL` set to your Prometheus service.
 
 ### Frontend Setup
 
@@ -679,6 +706,9 @@ platform-pilot/
 │   ├── package-lock.json
 │   └── vite.config.js
 ├── infrastructure/
+│   ├── kustomization.yaml
+│   ├── namespace.yaml
+│   ├── rbac.yaml
 │   ├── backend-deployment.yaml
 │   ├── backend-service.yaml
 │   └── monitoring-values-docker-desktop.yaml
@@ -703,7 +733,7 @@ PlatformPilot demonstrates practical Kubernetes and platform engineering workflo
 - **Infrastructure:** Live functionality depends on a configured Kubernetes environment and supported monitoring services. Local tests use controlled dependencies and do not prove a live cluster is healthy.
 - **Identity:** Application authentication relies on configured bearer tokens rather than OIDC, SSO or centralized user identities.
 - **Browser security:** The frontend stores the validated API token in `sessionStorage`. This does not eliminate risks from malicious scripts or compromised browser sessions.
-- **Authorization:** Server-side role checks govern protected endpoints. Separate Kubernetes RBAC and cloud IAM permissions must also be configured appropriately.
+- **Authorization:** Server-side role checks govern protected endpoints. Kubernetes access is limited separately by [infrastructure/rbac.yaml](infrastructure/rbac.yaml).
 - **Observability:** The current platform does not claim multi-cluster inventory, long-term historical metrics storage or complete production monitoring coverage.
 - **AI assistance:** Operational summaries and recommendations are assistance for engineers, not a substitute for independent diagnosis or verification.
 - **CloudOps:** Findings can be exported, but remediation authorization and execution are separate concerns. Export does not change infrastructure.
@@ -745,7 +775,7 @@ PlatformPilot demonstrates practical Kubernetes and platform engineering workflo
 - Multi-cluster operations
 - Historical metrics persistence
 - Expanded monitoring integrations
-- Additional automated frontend tests
+- Broader frontend test coverage
 - End-to-end Kubernetes integration tests
 - Improved application and deployment observability
 - Expanded AI-assisted analysis with independent evaluation

@@ -6,7 +6,7 @@ import MetricCard from "../components/MetricCard";
 import StatusBadge from "../components/StatusBadge.jsx";
 
 function DeploymentDetails() {
-  const { deploymentName } = useParams();
+  const { namespace, deploymentName } = useParams();
 
   const [deployment, setDeployment] = useState(null);
   const [error, setError] = useState(null);
@@ -14,7 +14,10 @@ function DeploymentDetails() {
   useEffect(() => {
     async function load() {
       try {
-        const data = await getDeployment(deploymentName);
+        const data = await getDeployment(
+          namespace,
+          deploymentName
+        );
 
         if (data.error) {
           setError(data.error);
@@ -28,7 +31,7 @@ function DeploymentDetails() {
     }
 
     load();
-  }, [deploymentName]);
+  }, [namespace, deploymentName]);
 
   if (error) {
     return (
