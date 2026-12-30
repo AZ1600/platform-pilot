@@ -60,7 +60,6 @@ function NamespaceDetails() {
         <MetricCard title="Deployments" value={namespace.deployments} />
         <MetricCard title="Services" value={namespace.services} />
         <MetricCard title="ConfigMaps" value={namespace.configmaps} />
-        <MetricCard title="Secrets" value={namespace.secrets} />
         <MetricCard title="Unhealthy Pods" value={namespace.unhealthy_pods} />
       </div>
 

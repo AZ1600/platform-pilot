@@ -244,7 +244,7 @@ def list_all_deployments():
 
 def get_deployment_details(
     deployment_name: str,
-    namespace: str = "default",
+    namespace: str,
 ):
     deployment = apps_v1.read_namespaced_deployment(
         name=deployment_name,
@@ -498,10 +498,6 @@ def get_namespace_details(
         namespace=namespace_name,
     )
 
-    secrets = v1.list_namespaced_secret(
-        namespace=namespace_name,
-    )
-
     unhealthy_pods = sum(
         1
         for pod in pods.items
@@ -515,7 +511,6 @@ def get_namespace_details(
         "deployments": len(deployments.items),
         "services": len(services.items),
         "configmaps": len(configmaps.items),
-        "secrets": len(secrets.items),
         "unhealthy_pods": unhealthy_pods,
         "analysis": {
             "severity": (

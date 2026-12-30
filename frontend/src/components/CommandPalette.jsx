@@ -7,125 +7,9 @@ import {
 import { useNavigate } from "react-router-dom";
 
 import { getGlobalSearchData } from "../services/api";
+import { toSearchItems } from "../services/resources";
 
-function normalizeItems(data = {}) {
-  const pods = Array.isArray(data.pods)
-    ? data.pods
-    : [];
-
-  const deployments = Array.isArray(
-    data.deployments
-  )
-    ? data.deployments
-    : [];
-
-  const nodes = Array.isArray(data.nodes)
-    ? data.nodes
-    : [];
-
-  const namespaces = Array.isArray(
-    data.namespaces
-  )
-    ? data.namespaces
-    : [];
-
-  return [
-    ...pods.map((item) => {
-      const name =
-        item.name ||
-        item.pod_name ||
-        item.metadata?.name;
-
-      const namespace =
-        item.namespace ||
-        item.metadata?.namespace;
-
-      return {
-        type: "Pod",
-        icon: "🟢",
-        name,
-        namespace,
-        status:
-          item.status ||
-          item.phase ||
-          "Unknown",
-        path:
-          name && namespace
-            ? `/pods/${namespace}/${name}`
-            : null,
-      };
-    }),
-
-    ...deployments.map((item) => {
-      const name =
-        item.name ||
-        item.deployment_name ||
-        item.metadata?.name;
-
-      const namespace =
-        item.namespace ||
-        item.metadata?.namespace;
-
-      return {
-        type: "Deployment",
-        icon: "📦",
-        name,
-        namespace,
-        status:
-          item.status ||
-          (item.ready === item.replicas
-            ? "Available"
-            : "Degraded"),
-        path: name
-          ? `/deployments/${name}`
-          : null,
-      };
-    }),
-
-    ...nodes.map((item) => {
-      const name =
-        item.name ||
-        item.node ||
-        item.node_name ||
-        item.metadata?.name;
-
-      return {
-        type: "Node",
-        icon: "🖥️",
-        name,
-        namespace: null,
-        status:
-          item.status ||
-          (item.ready
-            ? "Ready"
-            : "Not Ready"),
-        path: name ? `/nodes/${name}` : null,
-      };
-    }),
-
-    ...namespaces.map((item) => {
-      const name =
-        item.name ||
-        item.namespace ||
-        item.metadata?.name;
-
-      return {
-        type: "Namespace",
-        icon: "📁",
-        name,
-        namespace: null,
-        status: item.status || "Active",
-        path: name
-          ? `/namespaces/${name}`
-          : null,
-      };
-    }),
-  ].filter((item) =>
-    Boolean(item.name && item.path)
-  );
-}
-
-function CommandPalette({ open, onClose }) {
+function CommandPalette({ onClose }) {
   const navigate = useNavigate();
 
   const [query, setQuery] = useState("");
@@ -139,10 +23,6 @@ function CommandPalette({ open, onClose }) {
   ] = useState(0);
 
   useEffect(() => {
-    if (!open) {
-      return undefined;
-    }
-
     let cancelled = false;
 
     async function loadSearchData() {
@@ -153,7 +33,7 @@ function CommandPalette({ open, onClose }) {
           await getGlobalSearchData();
 
         if (!cancelled) {
-          setItems(normalizeItems(data));
+          setItems(toSearchItems(data));
         }
       } catch (error) {
         console.error(
@@ -172,7 +52,7 @@ function CommandPalette({ open, onClose }) {
     return () => {
       cancelled = true;
     };
-  }, [open]);
+  }, []);
 
   const results = useMemo(() => {
     const normalizedQuery = query
@@ -215,10 +95,6 @@ function CommandPalette({ open, onClose }) {
   );
 
   useEffect(() => {
-    if (!open) {
-      return undefined;
-    }
-
     function handleKeyboard(event) {
       if (event.key === "Escape") {
         onClose();
@@ -272,16 +148,11 @@ function CommandPalette({ open, onClose }) {
       );
     };
   }, [
-    open,
     onClose,
     openResult,
     results,
     selectedIndex,
   ]);
-
-  if (!open) {
-    return null;
-  }
 
   return (
     <div
@@ -290,6 +161,9 @@ function CommandPalette({ open, onClose }) {
     >
       <div
         className="command-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
         onClick={(event) =>
           event.stopPropagation()
         }
@@ -342,7 +216,7 @@ function CommandPalette({ open, onClose }) {
                       ? "selected"
                       : ""
                   }`}
-                  key={`${item.type}-${item.name}-${index}`}
+                  key={item.path}
                   onMouseEnter={() =>
                     setSelectedIndex(
                       index

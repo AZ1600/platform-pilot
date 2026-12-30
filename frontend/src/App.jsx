@@ -94,7 +94,7 @@ function App() {
             element={<Deployments />}
           />
           <Route
-            path="/deployments/:deploymentName"
+            path="/deployments/:namespace/:deploymentName"
             element={<DeploymentDetails />}
           />
 

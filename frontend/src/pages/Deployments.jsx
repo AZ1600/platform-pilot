@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { getDeployments } from "../services/api";
+import { deploymentPath } from "../services/resources";
 
 function Deployments() {
   const [deployments, setDeployments] = useState([]);
@@ -42,7 +43,8 @@ function Deployments() {
       deployment.ready === deployment.replicas;
 
     const matchesSearch =
-      deployment.name.toLowerCase().includes(search.toLowerCase());
+      deployment.name.toLowerCase().includes(search.toLowerCase()) ||
+      deployment.namespace.toLowerCase().includes(search.toLowerCase());
 
     const matchesFilter =
       filter === "All" ||
@@ -62,7 +64,7 @@ function Deployments() {
 
           <input
             className="search-input"
-            placeholder="Search deployments..."
+            placeholder="Search deployments or namespaces..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -88,6 +90,7 @@ function Deployments() {
           <thead>
             <tr>
               <th>Name</th>
+              <th>Namespace</th>
               <th>Replicas</th>
               <th>Ready</th>
               <th>Available</th>
@@ -103,12 +106,19 @@ function Deployments() {
                 deployment.ready === deployment.replicas;
 
               return (
-                <tr key={deployment.name}>
+                <tr key={`${deployment.namespace}/${deployment.name}`}>
                   <td>
-                    <Link to={`/deployments/${deployment.name}`}>
+                    <Link
+                      to={deploymentPath(
+                        deployment.namespace,
+                        deployment.name
+                      )}
+                    >
                       {deployment.name}
                     </Link>
                   </td>
+
+                  <td>{deployment.namespace}</td>
 
                   <td>{deployment.replicas}</td>
 
